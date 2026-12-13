@@ -40,7 +40,7 @@ function UpdateCard(): JSX.Element {
     const r = await window.api.updateCheck()
     setBusy(false)
     if (r.ok) setInfo(r.data)
-    else useToast.getState().push(tr(`err.${r.error.code}` as never), 'error')
+    else useToast.getState().push(`${tr(`err.${r.error.code}` as never)} (${r.error.message.slice(0, 120)})`, 'error')
   }
   const install = async (): Promise<void> => {
     setProg({ state: 'downloading', progress: 0 })
