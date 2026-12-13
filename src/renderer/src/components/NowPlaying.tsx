@@ -47,8 +47,8 @@ export function NowPlaying(): JSX.Element | null {
         style={{ background: 'radial-gradient(700px 500px at 20% 40%, rgb(var(--c-accent) / 0.18), transparent 70%)' }}
       />
 
-      <div className="relative flex h-14 shrink-0 items-center px-3">
-        <button onClick={() => setOpen(false)} aria-label={t('np.close')} title={`${t('np.close')} (Esc)`} className="rounded-full p-2 hover:bg-white/10">
+      <div className="drag relative flex h-14 shrink-0 items-center px-3">
+        <button onClick={() => setOpen(false)} aria-label={t('np.close')} title={`${t('np.close')} (Esc)`} className="no-drag rounded-full p-2 hover:bg-white/10">
           <ChevronDown size={24} />
         </button>
       </div>

@@ -61,6 +61,7 @@ export function useMainBridge(): void {
       if (s.favIds !== prev.favIds) window.api.sendPlayerState(snapshot())
     })
     const unsubUpdate = window.api.onUpdateFound((i) => useToast.getState().push(tr('update.found', { v: i.latest ?? '' })))
+    const unsubReady = window.api.onUpdateReady((v) => useToast.getState().push(tr('update.ready', { v })))
     const sessionTimer = window.setInterval(saveSession, 10_000)
     window.addEventListener('pagehide', saveSession)
 
@@ -121,6 +122,7 @@ export function useMainBridge(): void {
       unsubSnapshot()
       unsubFav()
       unsubUpdate()
+      unsubReady()
       unsubSession?.()
       window.clearInterval(sessionTimer)
       window.removeEventListener('pagehide', saveSession)

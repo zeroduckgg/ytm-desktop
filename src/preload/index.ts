@@ -116,6 +116,13 @@ const api = {
     ipcRenderer.on(IPC.UPDATE_PROGRESS, listener)
     return () => ipcRenderer.removeListener(IPC.UPDATE_PROGRESS, listener)
   },
+  onUpdateReady: (callback: (version: string) => void): (() => void) => {
+    const listener = (_e: Electron.IpcRendererEvent, v: unknown): void => {
+      if (typeof v === 'string') callback(v)
+    }
+    ipcRenderer.on(IPC.UPDATE_READY, listener)
+    return () => ipcRenderer.removeListener(IPC.UPDATE_READY, listener)
+  },
   onUpdateFound: (callback: (info: UpdateInfo) => void): (() => void) => {
     const listener = (_e: Electron.IpcRendererEvent, info: UpdateInfo): void => callback(info)
     ipcRenderer.on(IPC.UPDATE_FOUND, listener)

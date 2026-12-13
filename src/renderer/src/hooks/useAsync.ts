@@ -11,6 +11,9 @@ const cache = new Map<string, { at: number; data: unknown }>()
 const CACHE_MAX = 10 // batasi memori: buang entri tertua
 
 
+/** Buang semua cache memori (dipakai tombol muat ulang). */
+export const clearAsyncCache = (): void => cache.clear()
+
 /**
  * Memuat data async berdasarkan `key` (berganti key = muat ulang), dengan:
  * - pembatalan hasil usang saat key berubah / komponen unmount,

@@ -11,6 +11,7 @@ const DEFAULTS: AppSettings = {
   hideExplicit: false,
   sponsorBlock: false,
   startPage: 'home',
+  autoUpdate: true,
   proxy: '',
   shortcuts: DEFAULT_SHORTCUTS
 }
@@ -39,6 +40,7 @@ export function getAppSettings(): AppSettings {
     hideExplicit: typeof saved.hideExplicit === 'boolean' ? saved.hideExplicit : DEFAULTS.hideExplicit,
     sponsorBlock: typeof saved.sponsorBlock === 'boolean' ? saved.sponsorBlock : DEFAULTS.sponsorBlock,
     startPage: saved.startPage === 'explore' || saved.startPage === 'library' ? saved.startPage : 'home',
+    autoUpdate: typeof saved.autoUpdate === 'boolean' ? saved.autoUpdate : DEFAULTS.autoUpdate,
     proxy: typeof saved.proxy === 'string' && isValidProxy(saved.proxy) ? saved.proxy : '',
     shortcuts: {
       toggle: saved.shortcuts && isValidAccelerator(String(saved.shortcuts.toggle)) ? saved.shortcuts.toggle : DEFAULTS.shortcuts.toggle,
@@ -61,7 +63,7 @@ export function updateAppSettings(patch: unknown): AppSettings {
     if (typeof p.lowMemory !== 'boolean') throw new AppException('INVALID_INPUT', 'lowMemory')
     next.lowMemory = p.lowMemory
   }
-  for (const k of ['hideExplicit', 'sponsorBlock'] as const) {
+  for (const k of ['hideExplicit', 'sponsorBlock', 'autoUpdate'] as const) {
     if (k in p) {
       if (typeof p[k] !== 'boolean') throw new AppException('INVALID_INPUT', k)
       next[k] = p[k] as boolean

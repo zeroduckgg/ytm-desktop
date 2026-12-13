@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   ChevronUp,
   Heart,
+  ThumbsDown,
   ListMusic,
   MicVocal,
   PictureInPicture2,
@@ -20,6 +21,7 @@ import { usePlayer } from '../store/player'
 import { useT } from '../store/lang'
 import { useLibrary } from '../store/library'
 import { useUi } from '../store/ui'
+import { useDislike } from '../store/dislike'
 import { artistsText, formatTime } from '../utils/format'
 import { ErrorBanner } from './ErrorBanner'
 import { Thumb } from './Thumb'
@@ -41,6 +43,7 @@ export function PlayerBar(): JSX.Element {
 
   const isFav = useLibrary((s) => (track ? s.favIds.has(track.id) : false))
   const toggleFavorite = useLibrary((s) => s.toggleFavorite)
+  const disliked = useDislike((s) => (track ? s.ids.has(track.id) : false))
   const queueOpen = useUi((s) => s.queueOpen)
   const toggleQueue = useUi((s) => s.toggleQueue)
   const lyricsOpen = useUi((s) => s.lyricsOpen)
@@ -112,6 +115,19 @@ export function PlayerBar(): JSX.Element {
               className={`shrink-0 rounded-full p-2 ${isFav ? 'text-accent' : 'text-white/70 hover:text-white'}`}
             >
               <Heart size={20} fill={isFav ? 'currentColor' : 'none'} />
+            </button>
+          )}
+          {track && (
+            <button
+              onClick={() => {
+                if (useDislike.getState().toggle(track.id)) next() // baru ditandai: langsung lanjut ke lagu berikutnya
+              }}
+              aria-label={disliked ? t('dislike.remove') : t('dislike.add')}
+              aria-pressed={disliked}
+              title={disliked ? t('dislike.remove') : t('dislike.add')}
+              className={`shrink-0 rounded-full p-2 ${disliked ? 'text-accent' : 'text-white/70 hover:text-white'}`}
+            >
+              <ThumbsDown size={18} fill={disliked ? 'currentColor' : 'none'} />
             </button>
           )}
         </div>

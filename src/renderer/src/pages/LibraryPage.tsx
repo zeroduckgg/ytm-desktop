@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Heart, Link2, ListMusic, Loader2, Plus, Trash2, WifiOff } from 'lucide-react'
+import { Heart, Link2, User, ListMusic, Loader2, Plus, Trash2, WifiOff } from 'lucide-react'
 import { FilterBox } from '../components/FilterBox'
 import { EmptyState, PageShell } from '../components/PageShell'
 import { PlayButtons } from '../components/PlayButtons'
@@ -37,6 +37,19 @@ export function LibraryPage(): JSX.Element {
       .filter((j) => (seen.has(j.track.id) ? false : (seen.add(j.track.id), true)))
       .map((j) => j.track)
   }, [jobs])
+  // Artis dari Favorit dan Riwayat (yang punya ID kanal), diurutkan menurut jumlah lagu.
+  const artists = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number; thumb?: string }>()
+    for (const tr of [...favorites, ...history]) {
+      for (const a of tr.artists) {
+        if (!a.id) continue
+        const cur = map.get(a.id)
+        if (cur) cur.count++
+        else map.set(a.id, { id: a.id, name: a.name, count: 1, thumb: tr.thumbnail })
+      }
+    }
+    return [...map.values()].sort((x, y) => y.count - x.count).slice(0, 120)
+  }, [favorites, history])
   const dlShown = filterTracks(downloaded, q)
   const favShown = filterTracks(favorites, q)
   const histShown = filterTracks(history, q)
@@ -70,7 +83,7 @@ export function LibraryPage(): JSX.Element {
   return (
     <PageShell title={t('library.title')}>
       <div role="tablist" className="mb-6 flex gap-2">
-        {(['playlists', 'favorites', 'downloaded', 'history'] as const).map((k) => (
+        {(['playlists', 'favorites', 'artists', 'downloaded', 'history'] as const).map((k) => (
           <button
             key={k}
             role="tab"
@@ -85,6 +98,8 @@ export function LibraryPage(): JSX.Element {
                 ? 'library.favorites'
                 : k === 'playlists'
                   ? 'library.playlists'
+                  : k === 'artists'
+                    ? 'library.artists'
                   : k === 'downloaded'
                     ? 'library.downloaded'
                     : 'library.history'
@@ -186,6 +201,34 @@ export function LibraryPage(): JSX.Element {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {tab === 'artists' && (
+        <div className="animate-fadeIn">
+          {artists.length === 0 ? (
+            <EmptyState text={t('library.emptyArtists')} />
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+              {artists.map((a) => (
+                <button
+                  key={a.id}
+                  onClick={() => navigate({ name: 'artist', id: a.id })}
+                  className="rounded-lg p-2 text-center outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/10"
+                >
+                  {a.thumb ? (
+                    <Thumb src={a.thumb} className="mx-auto aspect-square w-full rounded-full" />
+                  ) : (
+                    <div className="mx-auto flex aspect-square w-full items-center justify-center rounded-full bg-elevated text-muted">
+                      <User size={36} />
+                    </div>
+                  )}
+                  <div className="mt-2 truncate text-sm font-semibold">{a.name}</div>
+                  <div className="truncate text-xs text-muted">{t('library.songCount', { n: a.count })}</div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

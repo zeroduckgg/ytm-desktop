@@ -131,14 +131,8 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
   return info
 }
 
-export async function installUpdate(report: (p: UpdateProgress) => void, beforeQuit: () => void): Promise<void> {
-  if (!cached) await checkForUpdate()
-  const { info, asset } = cached!
-  if (!info.available) throw new AppException('INVALID_INPUT', 'Up to date')
-  if (!asset || isPortable()) {
-    if (info.releaseUrl) await shell.openExternal(info.releaseUrl)
-    return
-  }
+/** Unduh + verifikasi installer ke folder temp; mengembalikan path file. Melempar bila asal/ukuran/hash tidak cocok. */
+async function downloadAsset(asset: Asset, report: (p: UpdateProgress) => void): Promise<string> {
   let url: URL
   try {
     url = new URL(asset.browser_download_url)
@@ -173,13 +167,54 @@ export async function installUpdate(report: (p: UpdateProgress) => void, beforeQ
     if (asset.size && statSync(file).size !== asset.size) throw new AppException('DISK_ERROR', 'Size mismatch')
     const expected = asset.digest?.startsWith('sha256:') ? asset.digest.slice(7).toLowerCase() : null
     if (expected && hash.digest('hex') !== expected) throw new AppException('DISK_ERROR', 'Checksum mismatch')
-
-    report({ state: 'launching', progress: 1 })
-    beforeQuit()
-    spawn(file, [], { detached: true, stdio: 'ignore' }).unref()
-    app.quit()
+    return file
   } catch (e) {
     rmSync(file, { force: true })
     throw e
   }
+}
+
+let staged: { file: string; version: string } | null = null
+
+/**
+ * Pembaruan otomatis: unduh installer di latar belakang (terverifikasi) dan simpan; dipasang saat aplikasi ditutup.
+ * Mengembalikan versi yang siap dipasang, atau null bila tidak ada pembaruan / tidak bisa dipasang otomatis (portable, tanpa aset).
+ */
+export async function stageUpdate(): Promise<string | null> {
+  if (staged) return staged.version
+  const info = cached?.info ?? (await checkForUpdate())
+  const asset = cached?.asset
+  if (!info.available || !info.latest || !asset || isPortable()) return null
+  const file = await downloadAsset(asset, () => undefined)
+  staged = { file, version: info.latest }
+  return info.latest
+}
+
+/** Dipanggil saat aplikasi benar-benar keluar: jalankan installer yang sudah diunduh (senyap, lalu buka kembali aplikasi). */
+export function launchStagedInstaller(): void {
+  if (!staged) return
+  const { file } = staged
+  staged = null
+  try {
+    spawn(file, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+  } catch (e) {
+    console.warn('[update] gagal menjalankan installer:', e instanceof Error ? e.message : e)
+  }
+}
+
+export async function installUpdate(report: (p: UpdateProgress) => void, beforeQuit: () => void): Promise<void> {
+  if (!cached) await checkForUpdate()
+  const { info, asset } = cached!
+  if (!info.available) throw new AppException('INVALID_INPUT', 'Up to date')
+  if (!asset || isPortable()) {
+    if (info.releaseUrl) await shell.openExternal(info.releaseUrl)
+    return
+  }
+  // Pasang manual dari tombol: kalau sudah diunduh otomatis, pakai file itu (dengan jendela installer terlihat).
+  const file = staged ? staged.file : await downloadAsset(asset, report)
+  staged = null
+  report({ state: 'launching', progress: 1 })
+  beforeQuit()
+  spawn(file, [], { detached: true, stdio: 'ignore' }).unref()
+  app.quit()
 }

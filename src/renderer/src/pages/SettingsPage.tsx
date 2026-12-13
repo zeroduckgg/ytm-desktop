@@ -411,6 +411,7 @@ export function SettingsPage(): JSX.Element {
         {app && (
           <>
             <Switch checked={app.notifications} onChange={(v) => void patch({ notifications: v })} label={t('settings.notifications')} />
+            <Switch checked={app.autoUpdate} onChange={(v) => void patch({ autoUpdate: v })} label={t('settings.autoUpdate')} />
             <Switch checked={app.lowMemory} onChange={(v) => void patch({ lowMemory: v })} label={t('settings.lowMemory')} />
             <p className="text-xs text-muted">{t('settings.lowMemoryHint')}</p>
             <button className={`${outline} mt-3`} onClick={() => void window.api.appRelaunch()}>

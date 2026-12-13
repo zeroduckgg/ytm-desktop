@@ -38,6 +38,7 @@ import {
 } from '../services/integrations'
 import { getSegments, type SkipSegment } from '../services/sponsorblock'
 import { applyProxy } from '../services/netProxy'
+import { fetchSpotifyPlaylist, parseSpotifyPlaylistId } from '../services/spotify'
 import { registerMediaKeys } from '../services/shortcuts'
 import { parsePlaylistId } from '../services/playlistLink'
 import { loadSession, saveSession } from '../services/session'
@@ -378,6 +379,31 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle(IPC.PL_IMPORT, (_e, link: unknown): Promise<Result<ImportResult>> =>
     wrap(async () => {
       if (typeof link !== 'string') throw new AppException('INVALID_INPUT', 'Invalid link')
+      const spotifyId = parseSpotifyPlaylistId(link)
+      if (spotifyId) {
+        // Spotify -> cocokkan tiap lagu ke YouTube Music (pencarian "artis judul", hasil lagu pertama).
+        const sp = await fetchSpotifyPlaylist(spotifyId)
+        const found: Track[] = new Array(sp.tracks.length)
+        let next = 0
+        const worker = async (): Promise<void> => {
+          while (next < sp.tracks.length) {
+            const i = next++
+            try {
+              const items = await yt.search(`${sp.tracks[i].artist} ${sp.tracks[i].title}`.trim(), 'song')
+              const hit = items.find((x) => x.kind === 'track')
+              if (hit && hit.kind === 'track') found[i] = hit
+            } catch {
+              /* lagu ini dilewati */
+            }
+          }
+        }
+        await Promise.all([worker(), worker(), worker(), worker()])
+        const tracks = found.filter(Boolean)
+        if (tracks.length === 0) throw new AppException('UNAVAILABLE', 'No matches on YouTube Music')
+        const playlist = db.createPlaylist(sp.name)
+        const count = db.addToPlaylist(playlist.id, tracks)
+        return { playlist: { ...playlist, count }, count }
+      }
       const id = parsePlaylistId(link)
       if (!id) throw new AppException('INVALID_INPUT', 'Not a YouTube playlist link')
       const { title, tracks } = await yt.getPlaylistTracks(id)

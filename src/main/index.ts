@@ -13,7 +13,7 @@ import { downloads } from './services/downloader'
 import { startStreamProxy, stopStreamProxy } from './services/streamProxy'
 import { prepareUserYtdlp } from './services/binaries'
 import { updateYtDlp } from './services/ytdlpUpdate'
-import { checkForUpdate } from './services/appUpdate'
+import { checkForUpdate, launchStagedInstaller, stageUpdate } from './services/appUpdate'
 import { registerMediaKeys } from './services/shortcuts'
 import { applyProxy } from './services/netProxy'
 
@@ -114,7 +114,19 @@ if (!app.requestSingleInstanceLock()) {
     setTimeout(() => {
       void checkForUpdate()
         .then((info) => {
-          if (info.available) getMainWindow()?.webContents.send(IPC.UPDATE_FOUND, info)
+          if (!info.available) return
+          if (getAppSettings().autoUpdate && info.canInstall) {
+            // Unduh diam-diam; dipasang saat keluar. Gagal -> pemberitahuan biasa (pasang manual dari Pengaturan).
+            void stageUpdate()
+              .then((v) => {
+                if (v) getMainWindow()?.webContents.send(IPC.UPDATE_READY, v)
+                else getMainWindow()?.webContents.send(IPC.UPDATE_FOUND, info)
+              })
+              .catch((e) => {
+                console.warn('[update] unduh otomatis gagal:', e instanceof Error ? e.message : e)
+                getMainWindow()?.webContents.send(IPC.UPDATE_FOUND, info)
+              })
+          } else getMainWindow()?.webContents.send(IPC.UPDATE_FOUND, info)
         })
         .catch((e) => console.warn('[update] cek gagal:', e instanceof Error ? e.message : e))
     }, 15_000)
@@ -137,6 +149,7 @@ if (!app.requestSingleInstanceLock()) {
     discord.stop()
     stopStreamProxy()
     sweepAuthTemp()
+    launchStagedInstaller()
     closeDb()
   })
 }

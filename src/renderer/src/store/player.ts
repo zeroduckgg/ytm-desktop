@@ -3,6 +3,7 @@ import type { AppError, MediaCommand, SessionState, Track } from '@shared/types'
 import { bindAudio, getAnalyser } from '../audio/eq'
 import { abLoopTarget, fadeFactor, isSilent, skipTarget } from '../utils/playbackMath'
 import { usePlayback } from './playback'
+import { isDisliked } from './dislike'
 import { tr } from './lang'
 import { useLibrary } from './library'
 import { useToast } from './toast'
@@ -208,6 +209,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     return a
   }
 
+  const firstPlayable = (q: Track[], from: number): number => {
+    let j = from
+    while (j < q.length && isDisliked(q[j].id)) j++
+    return j
+  }
+
   function advance(auto: boolean): void {
     const { queue, index, shuffle, repeat } = get()
     if (queue.length === 0) return
@@ -217,8 +224,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
       do {
         target = Math.floor(Math.random() * queue.length)
       } while (target === index)
-    } else if (index + 1 < queue.length) {
-      target = index + 1
+    } else if (firstPlayable(queue, index + 1) < queue.length) {
+      target = firstPlayable(queue, index + 1) // lagu yang ditandai tidak suka dilewati
     } else if (repeat === 'all') {
       target = 0
     } else {
@@ -307,7 +314,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     if (!last) return
     const res = await window.api.radio(last.id)
     const have = new Set(get().queue.map((t) => t.id))
-    const fresh = res.ok ? res.data.filter((t) => !have.has(t.id)) : []
+    const fresh = res.ok ? res.data.filter((t) => !have.has(t.id) && !isDisliked(t.id)) : []
     if (get().queue.length !== queue.length || get().index !== index) return // user sudah melakukan hal lain
     if (fresh.length === 0) {
       getAudio().pause()

@@ -108,6 +108,8 @@ Sengaja dilewati: SponsorBlock (kita hanya audio), listen-together (butuh server
 - **Romanisasi lirik** (Hangul, kana, Sirilik; kanji tidak didukung) — hasil perkiraan.
 - **Proxy kustom** (http/https/socks4/socks5) untuk YouTube, unduhan, lirik, dan scrobble.
 - **Pintasan media global** yang bisa diubah.
+- **Dislike** (lagu dilewati seterusnya), tab **Artis** di Pustaka, tombol **muat ulang** (Ctrl+R), impor playlist **Spotify publik** (dicocokkan ke YouTube Music; hanya ±100 lagu pertama).
+- **Pembaruan otomatis penuh**: pembaruan diunduh di latar belakang dan dipasang saat aplikasi ditutup (dapat dimatikan di Pengaturan).
 
 ## Login Google
 
@@ -118,6 +120,22 @@ Di Pengaturan ada tiga cara masuk:
 3. **Cara masuk lainnya** – impor cookie dari browser atau `cookies.txt`.
 
 Pencarian, Jelajahi, album, dan artis selalu memakai klien anonim sehingga tetap jalan walau login bermasalah; login hanya dipakai untuk Beranda pribadi dan info akun.
+
+## Rilis otomatis (GitHub Actions)
+
+File `.github/workflows/release.yml` membangun dan merilis installer otomatis. Cukup:
+
+```powershell
+# 1. naikkan "version" di package.json (mis. 0.4.1), lalu commit dan push
+git add .
+git commit -m "Versi 0.4.1"
+git push
+# 2. buat dan dorong tag yang sama dengan versi (awalan v)
+git tag v0.4.1
+git push origin v0.4.1
+```
+
+Tab **Actions** di GitHub menampilkan prosesnya (sekitar 5–10 menit); hasilnya muncul di **Releases**. Tag harus sama dengan `version` di `package.json`, kalau tidak build dihentikan.
 
 ## Pembaruan aplikasi (GitHub Releases)
 

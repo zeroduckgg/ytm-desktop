@@ -1,0 +1,39 @@
+name: Release
+
+# Dorong tag versi (mis. "git tag v0.4.1 && git push origin v0.4.1") -> installer dibangun dan dirilis otomatis.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tag harus sama dengan versi di package.json
+        shell: bash
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} tidak sama dengan versi package.json (v$v)"; exit 1
+          fi
+
+      - run: npm install
+      - run: npm run fetch-bin
+      - run: npm run dist
+
+      - name: Buat rilis dan unggah installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*-Setup-*.exe dist/*-portable.exe \
+            --title "YTM Desktop ${GITHUB_REF_NAME}" --generate-notes

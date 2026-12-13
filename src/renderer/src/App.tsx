@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect, useRef } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
+import { clearAsyncCache } from './hooks/useAsync'
 import { PlayerBar } from './components/PlayerBar'
 import { EqualizerPanel } from './components/EqualizerPanel'
 import { NowPlaying } from './components/NowPlaying'
@@ -60,6 +61,13 @@ export default function App(): JSX.Element {
   const canForward = useNav((s) => s.pos < s.stack.length - 1)
   const { back, forward } = useNav.getState()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const reloadPage = (): void => {
+    clearAsyncCache()
+    setReloadKey((n) => n + 1)
+  }
+  const reloadPageRef = useRef(reloadPage)
+  reloadPageRef.current = reloadPage
   const nowPlaying = useUi((s) => s.nowPlayingOpen)
   useMainBridge()
   useSleepTimer()
@@ -97,6 +105,9 @@ export default function App(): JSX.Element {
       if (e.code === 'Space' && !typing && !(el instanceof HTMLButtonElement) && el?.getAttribute('role') !== 'button') {
         e.preventDefault()
         usePlayer.getState().togglePlay()
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r' && !e.shiftKey) {
+        e.preventDefault()
+        reloadPageRef.current()
       } else if (e.altKey && e.key === 'ArrowLeft') {
         useNav.getState().back()
       } else if (e.altKey && e.key === 'ArrowRight') {
@@ -123,6 +134,9 @@ export default function App(): JSX.Element {
           <button onClick={forward} disabled={!canForward} aria-label={t('nav.forward')} title={`${t('nav.forward')} (Alt+→)`} className={navBtn}>
             <ChevronRight size={22} />
           </button>
+          <button onClick={reloadPage} aria-label={t('nav.reload')} title={`${t('nav.reload')} (Ctrl+R)`} className={navBtn}>
+            <RotateCw size={18} />
+          </button>
         </div>
         <div className="no-drag flex flex-1 justify-start">
           <SearchBar />
@@ -133,7 +147,7 @@ export default function App(): JSX.Element {
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
             <Suspense fallback={<div className="p-6"><div className="skeleton h-6 w-48" /></div>}>
-              <Page route={route} />
+              <Page key={reloadKey} route={route} />
             </Suspense>
           </div>
         </main>

@@ -71,6 +71,7 @@ export const IPC = {
   UPDATE_INSTALL: 'update:install',
   UPDATE_PROGRESS: 'update:progress',
   UPDATE_FOUND: 'update:found',
+  UPDATE_READY: 'update:ready',
   WINDOW_OVERLAY: 'window:overlay',
 
   YTDLP_INFO: 'ytdlp:info',

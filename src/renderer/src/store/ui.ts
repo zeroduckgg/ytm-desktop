@@ -5,7 +5,7 @@ interface UiState {
   lyricsOpen: boolean
   eqOpen: boolean
   nowPlayingOpen: boolean
-  libraryTab: 'playlists' | 'favorites' | 'downloaded' | 'history'
+  libraryTab: 'playlists' | 'favorites' | 'artists' | 'downloaded' | 'history'
   setLibraryTab: (t: UiState['libraryTab']) => void
   setNowPlaying: (open: boolean) => void
   toggleQueue: () => void

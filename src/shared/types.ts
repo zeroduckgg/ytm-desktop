@@ -168,6 +168,8 @@ export interface AppSettings {
   hideExplicit: boolean
   /** Lewati bagian non-musik (SponsorBlock, kategori music_offtopic). */
   sponsorBlock: boolean
+  /** Unduh pembaruan di latar belakang dan pasang saat aplikasi ditutup. */
+  autoUpdate: boolean
   /** Halaman yang dibuka saat aplikasi mulai. */
   startPage: 'home' | 'explore' | 'library'
   /** Proxy kustom (http://, https://, socks4://, socks5://host:port); kosong = pakai pengaturan sistem. */
