@@ -1,7 +1,7 @@
 {
   "name": "ytm-desktop",
   "productName": "YTM Desktop",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Unofficial third-party YouTube Music client for Windows (personal use)",
   "main": "./out/main/index.js",
   "author": "Your Name",
