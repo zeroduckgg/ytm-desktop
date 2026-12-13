@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Warna tema (diatur ulang oleh store/theme.ts). Format "R G B" agar bisa dipakai dengan alpha. */
+:root {
+  --c-base: 11 11 14;
+  --c-surface: 19 19 24;
+  --c-elevated: 29 29 37;
+  --c-line: 38 38 48;
+  --c-accent: 255 77 77;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-base text-white font-sans antialiased overflow-hidden select-none;
+  background-image: radial-gradient(420px 900px at -4% 55%, rgb(var(--c-accent) / 0.28), transparent 70%),
+    radial-gradient(900px 500px at 50% -20%, rgb(255 255 255 / 0.05), transparent 70%);
+}
+
+input {
+  @apply select-text;
+}
+
+/* Scrollbar tipis ala YouTube Music */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.18);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* Seek bar & volume slider */
+input[type='range'].range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: linear-gradient(to right, rgb(var(--c-accent)) var(--p, 0%), rgb(255 255 255 / 0.16) var(--p, 0%));
+}
+input[type='range'].range:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+input[type='range'].range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+input[type='range'].range:hover::-webkit-slider-thumb,
+input[type='range'].range:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgb(var(--c-elevated)) 25%, rgb(var(--c-line)) 50%, rgb(var(--c-elevated)) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 6px;
+}
+
+/* Garis seek tipis di tepi atas pemutar (gaya ytm-rs): tanpa tombol geser kecuali saat hover */
+input[type='range'].seekline {
+  background: linear-gradient(to right, rgb(var(--c-accent)) var(--p, 0%), rgb(255 255 255 / 0.18) var(--p, 0%));
+}
+input[type='range'].seekline::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+}
+
+/* Area seret jendela (title bar disembunyikan) */
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

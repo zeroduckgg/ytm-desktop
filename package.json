@@ -1,0 +1,46 @@
+{
+  "name": "ytm-desktop",
+  "productName": "YTM Desktop",
+  "version": "0.3.0",
+  "description": "Unofficial third-party YouTube Music client for Windows (personal use)",
+  "main": "./out/main/index.js",
+  "author": "Your Name",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "npm run typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit --composite false -p tsconfig.node.json && tsc --noEmit --composite false -p tsconfig.web.json",
+    "fetch-bin": "node scripts/fetch-binaries.mjs",
+    "dist": "npm run build && electron-builder --win --x64",
+    "postinstall": "electron-builder install-app-deps || echo postinstall skipped"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "preact": "^10.25.0",
+    "youtubei.js": "^13.1.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.9.4",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^20.17.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "autoprefixer": "^10.4.20",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.7.0"
+  }
+}

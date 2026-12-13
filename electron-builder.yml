@@ -1,0 +1,42 @@
+appId: com.example.ytmdesktop
+productName: YTM Desktop
+copyright: Personal use only
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+asar: true
+# better-sqlite3 sudah disiapkan untuk Electron saat 'npm install' (postinstall / prebuild-install);
+# jangan dikompilasi ulang saat packaging.
+npmRebuild: false
+# Modul native (better-sqlite3) harus berada di luar asar agar bisa dimuat.
+asarUnpack:
+  - "**/*.node"
+# yt-dlp / ffmpeg dibundle di luar asar agar bisa dieksekusi (folder resources/bin).
+extraResources:
+  - from: build/icon.png
+    to: icon.png
+  - from: resources/bin
+    to: bin
+    filter:
+      - "**/*"
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  # build/icon.png (512x512) otomatis dikonversi menjadi .ico oleh electron-builder.
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: YTM Desktop
+  deleteAppDataOnUninstall: false
+  artifactName: ${productName}-Setup-${version}.${ext}
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}
