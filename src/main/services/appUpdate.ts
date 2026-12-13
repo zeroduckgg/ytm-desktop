@@ -51,12 +51,62 @@ export function isNewer(latest: string, current: string): boolean {
 let cached: { info: UpdateInfo; asset?: Asset } | null = null
 
 async function fetchLatest(): Promise<Release | null> {
-  const res = await net.fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': `ytm-desktop/${app.getVersion()}` }
-  })
-  if (res.status === 404) return null // belum ada rilis
-  if (!res.ok) throw new AppException('OFFLINE', `GitHub ${res.status}`)
+  let res: Response
+  try {
+    res = await net.fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': `ytm-desktop/${app.getVersion()}` },
+      signal: AbortSignal.timeout(15_000)
+    })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.warn('[update] tidak bisa menghubungi GitHub:', msg)
+    throw new AppException('OFFLINE', msg) // pesan asli (mis. ERR_NAME_NOT_RESOLVED, ERR_PROXY_CONNECTION_FAILED) ikut ditampilkan
+  }
+  if (res.status === 404) return null // belum ada rilis (atau repo privat)
+  // API GitHub tanpa login dibatasi 60 permintaan/jam per IP (mudah habis di jaringan bersama/VPN): pakai jalur web biasa.
+  if (res.status === 403 || res.status === 429) return fetchLatestViaWeb()
+  if (!res.ok) {
+    console.warn('[update] GitHub membalas', res.status)
+    throw new AppException('UNKNOWN', `GitHub ${res.status}`)
+  }
   return (await res.json()) as Release
+}
+
+/** Cadangan tanpa API: halaman /releases/latest (redirect ke tag) + daftar aset rilis. Tanpa catatan rilis, ukuran, dan hash. */
+async function fetchLatestViaWeb(): Promise<Release | null> {
+  const headers = { 'User-Agent': `ytm-desktop/${app.getVersion()}` }
+  let res: Response
+  try {
+    res = await net.fetch(`https://github.com/${UPDATE_REPO}/releases/latest`, { headers, signal: AbortSignal.timeout(15_000) })
+  } catch (e) {
+    throw new AppException('OFFLINE', e instanceof Error ? e.message : String(e))
+  }
+  if (res.status === 404) return null
+  if (!res.ok) throw new AppException('UNKNOWN', `GitHub ${res.status}`)
+  const m = new RegExp(`^https://github\\.com/${UPDATE_REPO}/releases/tag/([^/?#]+)`).exec(res.url)
+  if (!m) return null // diarahkan ke /releases: belum ada rilis
+  const tag = decodeURIComponent(m[1])
+  if (!/^[\w.+-]{1,64}$/.test(tag)) throw new AppException('INVALID_INPUT', 'Bad tag')
+
+  const assets: Asset[] = []
+  try {
+    const list = await net.fetch(`https://github.com/${UPDATE_REPO}/releases/expanded_assets/${encodeURIComponent(tag)}`, {
+      headers,
+      signal: AbortSignal.timeout(15_000)
+    })
+    if (list.ok) {
+      const html = await list.text()
+      const seen = new Set<string>()
+      for (const x of html.matchAll(/href="(\/[^"?#]+\/releases\/download\/[^"?#]+)"/g)) {
+        if (!x[1].startsWith(`/${UPDATE_REPO}/releases/download/`) || seen.has(x[1])) continue
+        seen.add(x[1])
+        assets.push({ name: decodeURIComponent(x[1].split('/').pop() ?? ''), browser_download_url: `https://github.com${x[1]}`, size: 0 })
+      }
+    }
+  } catch {
+    /* tanpa daftar aset: pengguna diarahkan ke halaman rilis */
+  }
+  return { tag_name: tag, html_url: `https://github.com/${UPDATE_REPO}/releases/tag/${encodeURIComponent(tag)}`, assets }
 }
 
 export async function checkForUpdate(): Promise<UpdateInfo> {
